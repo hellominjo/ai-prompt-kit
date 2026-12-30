@@ -18,8 +18,8 @@ export default function PromptBuilder({ recipeId }) {
   return recipe ? <Builder recipe={recipe} /> : <ReloadOnce recipeId={recipeId} />;
 }
 
-// 새 작업을 추가하기 전부터 열려 있던 탭은 예전 레시피 목록을 갖고 있어서,
-// 오류 대신 페이지를 한 번만 새로 불러와요 (그래도 없으면 안내만 남겨요)
+// 새 작업을 추가하기 전부터 열려 있던 탭은 예전 레시피 목록
+// 오류 대신 페이지를 한 번만 리로드 (그래도 없으면 안내만 남겨요)
 function ReloadOnce({ recipeId }) {
   useEffect(() => {
     if (sessionStorage.getItem(RELOAD_KEY) === recipeId) {
@@ -39,7 +39,7 @@ function ReloadOnce({ recipeId }) {
 
 function Builder({ recipe }) {
   const [values, setValues] = useState(() => initialValues(recipe.FIELDS));
-  // 새로 불러와서 제대로 열렸으면 표시를 지워요
+
   useEffect(() => sessionStorage.removeItem(RELOAD_KEY), []);
   const [provider, setProvider] = useState(PROVIDERS[0].id);
   const [ai, setAi] = useState(null); // { text, by }
@@ -50,17 +50,56 @@ function Builder({ recipe }) {
 
   function changeField(field, value) {
     setValues((v) => ({ ...v, [field.id]: value, ...field.update?.(value) }));
+
+    document.querySelector(`[name="${field.id}"]`)
+      ?.classList.remove("invalid");
   }
 
   // AI 결과는 옵션이나 요청을 고쳐도 다시 다듬거나 되돌리기 전까지 그대로 보여줘요
-  // 오류는 옵션을 바꾸면 더 이상 맞지 않아서 지워요
+  // 오류 옵션
   const errorMessage = error?.base === basePrompt ? error.message : "";
   const output = ai ? ai.text : basePrompt;
 
+
+  function validatePrompt() {
+    if (recipe.MEMO_REQUIRED && !values.memo?.trim()) {
+      const input = document.getElementById("memo");
+
+      input?.setCustomValidity("필수 입력항목입니다.");
+       input?.reportValidity();
+
+      return false;
+    }
+
+    return true;
+  }
+
+  // function validatePrompt() {
+  //   switch (values.type) {
+  //     case "blog":
+  //       if (!values.memo?.trim()) {
+  //         const input = document.getElementById("memo");
+
+  //         input?.setCustomValidity("필수 입력항목입니다.");
+  //         input?.reportValidity();
+
+  //         return false;
+  //       }
+  //       break;
+  //   }
+
+  //   return true;
+  // }
+
   async function refineWithAI() {
+
+    if (!validatePrompt()) return;
+    
     const by = PROVIDERS.find((p) => p.id === provider).name;
+
     setLoading(true);
     setError(null);
+
     try {
       const res = await fetch("/api/refine", {
         method: "POST",
@@ -110,29 +149,32 @@ function Builder({ recipe }) {
 
           <div className="ai-panel">
             <RadioGroup
-              legend="AI로 다듬기"
+              legend="AI 모델 선택"
               name="provider"
               row
               value={provider}
               onChange={setProvider}
               options={PROVIDERS.map((p) => ({ value: p.id, label: p.name }))}
             />
-            <button type="button" className="btn-primary" onClick={refineWithAI} disabled={loading || !values.memo.trim()} aria-busy={loading}>
-              {loading ? "다듬는 중…" : "프롬프트 다듬기"}
+            <small>선택한 AI 모델에 맞는 프롬프트로 최적화합니다.</small>
+            <button type="button" className="btn-primary" 
+                 onClick={refineWithAI} disabled={loading} aria-busy={loading}>
+              {loading ? "프롬프트 다듬는 중…" : "프롬프트 다듬기"} 
+              {/* {JSON.stringify(values)} */}
             </button>
             {errorMessage && <p className="error" role="alert">{errorMessage}</p>}
           </div>
         </div>
       </div>
 
-      <aside className="panel result" aria-label="완성된 프롬프트">
+      <aside className="panel result" aria-label="바로쓰는 프롬프트">
         <div className="result-head">
-          <h2 className="result-title">완성된 프롬프트</h2>
+          <h2 className="result-title">바로쓰는 프롬프트</h2>
           <ShareMenu text={output} disabled={loading} />
         </div>
         <PromptBox
           text={output}
-          badge={ai ? `${ai.by}가 다듬은 프롬프트` : "자동 생성 프롬프트"}
+          badge={ai ? `${ai.by} 맞춤 프롬프트` : "자동 생성 프롬프트"}
           loading={loading}
           onReset={ai ? () => setAi(null) : null}
         />

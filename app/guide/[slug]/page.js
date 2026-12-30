@@ -26,6 +26,7 @@ export default async function GuidePage({ params }) {
   const { slug } = await params;
   const g = findGuide(slug);
   const index = GUIDES.indexOf(g);
+  const prev = GUIDES[index - 1];
   const next = GUIDES[index + 1];
   const related = RECIPES[g.related];
 
@@ -48,11 +49,11 @@ export default async function GuidePage({ params }) {
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
           <path d="m15 6-6 6 6 6" />
         </svg>
-        가이드 목록
+        목록
       </Link>
 
       <header className="guide-head">
-        <span className="eyebrow">가이드 {String(index + 1).padStart(2, "0")} · 약 {g.minutes}분</span>
+        <span className="eyebrow">프롬프트 가이드 {String(index + 1).padStart(2, "0")}</span> 
         <h1>{g.title}</h1>
         <p>{g.desc}</p>
       </header>
@@ -88,12 +89,21 @@ export default async function GuidePage({ params }) {
             {related.PAGE.title} →
           </Link>
         )}
-        {next && (
-          <Link href={`/guide/${next.slug}`} className="guide-next">
-            <small>다음 가이드</small>
-            <strong>{next.title}</strong>
-          </Link>
-        )}
+        {/* 첫 글·마지막 글이면 빈 칸을 두어 이전은 왼쪽, 다음은 오른쪽에 고정돼요 */}
+        <nav className="guide-pager" aria-label="이전·다음 가이드">
+          {prev ? (
+            <Link href={`/guide/${prev.slug}`} className="is-prev" rel="prev">
+              <small>‹ 이전 글</small>
+              <strong>{prev.title}</strong>
+            </Link>
+          ) : <span />}
+          {next ? (
+            <Link href={`/guide/${next.slug}`} className="is-next" rel="next">
+              <small>다음 글 ›</small>
+              <strong>{next.title}</strong>
+            </Link>
+          ) : <span />}
+        </nav>
       </footer>
     </article>
   );

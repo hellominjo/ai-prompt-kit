@@ -1,5 +1,6 @@
 import "./globals.css";
 import Header from "@/components/Header";
+import Footer from "@/components/Footer";
 import { SITE_URL, INDEXABLE } from "@/lib/site";
 
 // 하위 페이지는 title만 주면 "○○ | PROMKIT"이 되고, canonical·og는 각 페이지에서 덮어써요
@@ -33,11 +34,7 @@ export default function RootLayout({ children }) {
       <body>
         <Header />
         <main className="wrap main">{children}</main>
-        <footer className="footer">
-          <div className="wrap">
-            AI 프롬프트 레시피 · 완성된 프롬프트를 ChatGPT, Gemini 같은 AI에 붙여넣어 사용하세요.
-          </div>
-        </footer>
+        <Footer />
       </body>
     </html>
   );

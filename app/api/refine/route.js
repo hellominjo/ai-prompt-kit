@@ -22,12 +22,12 @@ export async function POST(req) {
   const memo = String(body.memo ?? "").trim().slice(0, 200);
 
   // 화면에 있는 값만 허용
-  if (!recipe) return fail("지원하지 않는 작업이에요.", 400);
+  if (!recipe) return fail("지원하지 않는 작업입니다.", 400);
   if (!PROVIDERS.some((p) => p.id === provider)) return fail("AI를 다시 선택해 주세요.", 400);
   const opts = parseOptions(recipe.FIELDS, body);
   if (!opts) return fail("옵션 값이 올바르지 않아요. 새로고침 후 다시 시도해 주세요.", 400);
 
-  if (!memo) return fail("다듬을 내용을 한 줄 적어 주세요.", 400);
+  // if (!memo) return fail("다듬을 내용을 한 줄 적어 주세요.", 400);
 
   const missing = missingEnv(provider);
   if (missing.length) return fail(`서버에 ${missing.join(", ")} 값이 설정되지 않았어요.`, 500);
